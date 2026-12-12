@@ -7,7 +7,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 // Configuración
 // ---------------------------------------------------------------------------
 const MODEL_URL = 'assets/base_basic_pbr.glb'; // Modelo PBR comprimido (Draco + WebP)
-const TARGET_HEIGHT = 0.78; // Altura del modelo expresada como fracción del ancho del marcador
+const TARGET_HEIGHT = 1.05; // Altura del modelo (antes 0.78, ahora +35 % de tamaño de visualización)
 
 // ---------------------------------------------------------------------------
 // Referencias al DOM
