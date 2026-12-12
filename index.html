@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Realidad Aumentada — Producto 3D</title>
+  <meta name="description" content="Escanea el marcador con tu celular para ver el producto en 3D en realidad aumentada.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="assets/logo.jpg">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Mapa de importación: three.js y sus addons desde CDN (la versión 0.150 conserva sRGBEncoding que usa MindAR) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Aquí MindAR inyecta el video y el canvas de WebGL -->
+  <div id="container"></div>
+
+  <!-- Logo de marca como overlay en la esquina -->
+  <img id="logoOverlay" class="hidden" src="assets/logo.jpg" alt="Logo de la marca">
+
+  <!-- Estado del tracking -->
+  <div id="status" class="hidden">Buscando marcador…</div>
+
+  <!-- Pantalla de carga -->
+  <div id="loading" class="hidden">
+    <div class="spinner"></div>
+    <div id="loadingText">Cargando experiencia…</div>
+  </div>
+
+  <!-- Pantalla de bienvenida -->
+  <div id="intro">
+    <div class="card">
+      <img src="assets/logo.jpg" alt="Logo de la marca">
+      <h1>Realidad Aumentada</h1>
+      <p>Apunta la cámara de tu celular al <strong>marcador</strong> para ver el producto en 3D.</p>
+      <button id="startBtn">Iniciar experiencia</button>
+      <div class="hint">📷 Requiere acceso a la cámara · conexión segura (HTTPS)</div>
+    </div>
+  </div>
+
+  <!-- Pantalla de error -->
+  <div id="error" class="hidden">
+    <div class="card">
+      <h1>No se pudo iniciar</h1>
+      <p id="errorText">Revisa que permitiste el acceso a la cámara y que estás abriendo el sitio por HTTPS.</p>
+      <button id="retryBtn">Reintentar</button>
+    </div>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

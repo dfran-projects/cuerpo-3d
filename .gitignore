@@ -1,0 +1,5 @@
+.DS_Store
+Thumbs.db
+subir-a-github.cmd
+node_modules/
+*.log
