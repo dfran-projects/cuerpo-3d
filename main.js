@@ -8,6 +8,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 // ---------------------------------------------------------------------------
 const MODEL_URL = 'assets/base_basic_pbr.glb'; // Modelo PBR comprimido (Draco + WebP)
 const TARGET_HEIGHT = 1.47; // Altura del modelo (0.78 → 1.05 → 1.47: +40 % adicional de tamaño)
+const SMOOTH_TAU = 0.15; // Segundos de suavizado de pose: más alto = menos vibración, más bajo = más responsivo
 
 // ---------------------------------------------------------------------------
 // Referencias al DOM
@@ -41,6 +42,15 @@ gltfLoader.setDRACOLoader(dracoLoader);
 // ---------------------------------------------------------------------------
 let mindarThree = null;
 let anchor = null;
+let smoothed = null;      // Grupo cuyo transformado se suaviza cada frame (el modelo vive aquí)
+let isTracking = false;   // ¿Hay marcador detectado?
+let justFound = false;    // Acaba de detectarse (para "enganchar" sin arrastre)
+let lastTime = performance.now();
+
+// Vectores temporales para leer la pose del ancla (evita crear objetos por frame)
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scale = new THREE.Vector3();
 
 // Centra el modelo, lo escala para que su altura quede fija y lo pone DE PIE
 // sobre el marcador. El modelo original está apoyado en Y = 0.
@@ -83,6 +93,36 @@ function setStatus(msg) {
   el.status.textContent = msg;
 }
 
+// Lee la pose (posición + rotación + escala) actual del ancla de MindAR.
+function readAnchorPose() {
+  anchor.group.updateWorldMatrix(true, false);
+  anchor.group.matrixWorld.decompose(_pos, _quat, _scale);
+}
+
+// Suaviza la pose del modelo: interpola hacia la pose detectada para eliminar
+// el temblor (jitter) del tracking, manteniendo un retardo pequeño y estable.
+function updateSmoothing() {
+  if (!isTracking || !smoothed) return;
+
+  readAnchorPose();
+
+  if (justFound) {
+    // Al detectar el marcador, engancha directamente (sin arrastre previo)
+    smoothed.position.copy(_pos);
+    smoothed.quaternion.copy(_quat);
+    smoothed.scale.copy(_scale);
+    justFound = false;
+  } else {
+    const now = performance.now();
+    const dt = Math.min((now - lastTime) / 1000, 0.1); // limita dt para evitar saltos
+    lastTime = now;
+    const alpha = 1 - Math.exp(-dt / SMOOTH_TAU);
+    smoothed.position.lerp(_pos, alpha);
+    smoothed.quaternion.slerp(_quat, alpha);
+    smoothed.scale.lerp(_scale, alpha);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Inicio de la experiencia
 // ---------------------------------------------------------------------------
@@ -103,8 +143,23 @@ async function start() {
     });
 
     anchor = mindarThree.addAnchor(0);
-    anchor.onTargetFound = () => setStatus('Modelo activo ✓');
-    anchor.onTargetLost = () => setStatus('Buscando marcador…');
+    anchor.onTargetFound = () => {
+      setStatus('Modelo activo ✓');
+      isTracking = true;
+      justFound = true;
+      if (smoothed) smoothed.visible = true;
+    };
+    anchor.onTargetLost = () => {
+      setStatus('Buscando marcador…');
+      isTracking = false;
+      if (smoothed) smoothed.visible = false;
+    };
+
+    // Grupo suavizado: el modelo se añade aquí (no al ancla) para poder
+    // interpolar su pose y eliminar el temblor del tracking.
+    smoothed = new THREE.Group();
+    smoothed.visible = false;
+    mindarThree.scene.add(smoothed);
 
     addLights(mindarThree.scene);
 
@@ -113,12 +168,15 @@ async function start() {
       mindarThree.start(),
       (async () => {
         const gltf = await gltfLoader.loadAsync(MODEL_URL);
-        anchor.group.add(fitModel(gltf.scene));
+        smoothed.add(fitModel(gltf.scene));
       })(),
     ]);
 
     const { renderer, scene, camera } = mindarThree;
-    renderer.setAnimationLoop(() => renderer.render(scene, camera));
+    renderer.setAnimationLoop(() => {
+      updateSmoothing();
+      renderer.render(scene, camera);
+    });
 
     el.loading.classList.add('hidden');
     el.logoOverlay.classList.remove('hidden');
