@@ -137,6 +137,11 @@ async function start() {
       container: el.container,
       imageTargetSrc: 'targets/marcador.mind',
       maxTrack: 1,
+      // Suavizado de pose integrado (filtro OneEuro de MindAR).
+      // Valores MÁS BAJOS de filterMinCF y filterBeta = menos temblor (más estable),
+      // a cambio de un ligero retardo al mover la cámara.
+      filterMinCF: 0.0001,
+      filterBeta: 100,
       uiLoading: 'no',
       uiScanning: 'no',
       uiError: 'no',
