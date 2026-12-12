@@ -7,7 +7,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 // Configuración
 // ---------------------------------------------------------------------------
 const MODEL_URL = 'assets/base_basic_pbr.glb'; // Modelo PBR comprimido (Draco + WebP)
-const TARGET_HEIGHT = 1.05; // Altura del modelo (antes 0.78, ahora +35 % de tamaño de visualización)
+const TARGET_HEIGHT = 1.47; // Altura del modelo (0.78 → 1.05 → 1.47: +40 % adicional de tamaño)
 
 // ---------------------------------------------------------------------------
 // Referencias al DOM
@@ -42,8 +42,8 @@ gltfLoader.setDRACOLoader(dracoLoader);
 let mindarThree = null;
 let anchor = null;
 
-// Centra el modelo en el origen y lo escala para que su altura quede fija.
-// El modelo original está apoyado en Y = 0 (según el bounding box del archivo).
+// Centra el modelo, lo escala para que su altura quede fija y lo pone DE PIE
+// sobre el marcador. El modelo original está apoyado en Y = 0.
 function fitModel(root) {
   const box = new THREE.Box3().setFromObject(root);
   const size = new THREE.Vector3();
@@ -54,7 +54,15 @@ function fitModel(root) {
   const scale = TARGET_HEIGHT / size.y;
   root.scale.setScalar(scale);
   root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-  return root;
+
+  // Contenedor que orienta el producto de forma VERTICAL sobre el marcador:
+  // al girar 90° en X, el eje Y del modelo (su "arriba") pasa a apuntar hacia
+  // arriba (eje Z del marcador). Así el producto se ve de pie aunque el
+  // marcador se escanee en horizontal (acostado sobre una mesa).
+  const holder = new THREE.Group();
+  holder.add(root);
+  holder.rotation.x = Math.PI / 2;
+  return holder;
 }
 
 // Iluminación tipo estudio para que el material PBR luzca bien
